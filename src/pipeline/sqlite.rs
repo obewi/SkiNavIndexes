@@ -1060,13 +1060,16 @@ fn write_catalog(
             )?;
         }
         transaction.execute(
-            "INSERT INTO resort_source_stats (resort_id, run_count, lift_count, spot_count, connection_count) VALUES (?1, ?2, ?3, ?4, ?5)",
+            "INSERT INTO resort_source_stats (resort_id, run_count, lift_count, spot_count, connection_count, piste_length_km, min_elevation_m, max_elevation_m) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             params![
                 resort.id,
                 count_owned(&dataset.runs, &resort.id) as i64,
                 count_owned(&dataset.lifts, &resort.id) as i64,
                 count_owned(&dataset.spots, &resort.id) as i64,
                 count_owned(&dataset.connections, &resort.id) as i64,
+                resort.piste_length_km,
+                resort.min_elevation_m,
+                resort.max_elevation_m,
             ],
         )?;
     }
@@ -1142,7 +1145,10 @@ fn create_catalog_schema(connection: &Connection) -> Result<()> {
             run_count INTEGER NOT NULL,
             lift_count INTEGER NOT NULL,
             spot_count INTEGER NOT NULL,
-            connection_count INTEGER NOT NULL
+            connection_count INTEGER NOT NULL,
+            piste_length_km REAL,
+            min_elevation_m REAL,
+            max_elevation_m REAL
         );
         CREATE INDEX resorts_parent_idx ON resorts(parent_id);
         CREATE INDEX resort_packs_pack_idx ON resort_packs(pack_id);

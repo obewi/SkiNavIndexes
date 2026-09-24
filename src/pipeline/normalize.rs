@@ -36,6 +36,7 @@ pub(super) fn normalize_sources_with_topology(
         let iso_codes = iso_codes_from_places(feature.properties.get("places"));
         let country_codes = country_codes_from_places(feature.properties.get("places"));
         let country = country_codes.first().cloned();
+        let statistics = feature.properties.get("statistics");
 
         resorts.push(ResortRecord {
             id: id.clone(),
@@ -47,6 +48,13 @@ pub(super) fn normalize_sources_with_topology(
             iso_codes,
             center,
             run_convention: first_string(&feature.properties, &["runConvention", "run_convention"]),
+            piste_length_km: downhill_piste_length_km(statistics),
+            min_elevation_m: statistics
+                .and_then(|value| value.get("minElevation"))
+                .and_then(Value::as_f64),
+            max_elevation_m: statistics
+                .and_then(|value| value.get("maxElevation"))
+                .and_then(Value::as_f64),
         });
     }
 
@@ -184,6 +192,27 @@ pub(super) fn normalize_sources_with_topology(
     };
     validate_normalized_dataset(&dataset)?;
     Ok(dataset)
+}
+
+fn downhill_piste_length_km(statistics: Option<&Value>) -> Option<f64> {
+    let difficulties = statistics?
+        .get("runs")?
+        .get("byActivity")?
+        .get("downhill")?
+        .get("byDifficulty")?
+        .as_object()?;
+    let lengths = difficulties
+        .values()
+        .filter_map(|value| value.get("lengthInKm")?.as_f64());
+    let mut found = false;
+    let mut total = 0.0;
+    for length in lengths {
+        if length.is_finite() && length >= 0.0 {
+            found = true;
+            total += length;
+        }
+    }
+    found.then_some(total)
 }
 
 pub(super) fn validate_normalized_dataset(dataset: &NormalizedDataset) -> Result<()> {

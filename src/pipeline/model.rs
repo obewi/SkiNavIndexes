@@ -352,6 +352,9 @@ pub(super) struct ResortRecord {
     pub(super) iso_codes: Vec<String>,
     pub(super) center: [f64; 2],
     pub(super) run_convention: Option<String>,
+    pub(super) piste_length_km: Option<f64>,
+    pub(super) min_elevation_m: Option<f64>,
+    pub(super) max_elevation_m: Option<f64>,
 }
 
 #[derive(Debug, Clone)]

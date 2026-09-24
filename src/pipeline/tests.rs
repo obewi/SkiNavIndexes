@@ -241,7 +241,15 @@ fn parent_owned_features_survive_hierarchy_normalization_and_sqlite_output() -> 
                 "id": domain_id,
                 "name": "Domain D",
                 "status": "operating",
-                "activities": ["downhill"]
+                "activities": ["downhill"],
+                "statistics": {
+                    "minElevation": 1200.0,
+                    "maxElevation": 2800.0,
+                    "runs": {"byActivity": {"downhill": {"byDifficulty": {
+                        "easy": {"lengthInKm": 1.25},
+                        "intermediate": {"lengthInKm": 2.5}
+                    }}}}
+                }
             }),
             json!({
                 "type": "Polygon",
@@ -390,6 +398,14 @@ fn parent_owned_features_survive_hierarchy_normalization_and_sqlite_output() -> 
             |row| row.get::<_, i64>(0)
         )?,
         3
+    );
+    assert_eq!(
+        catalog.query_row(
+            "SELECT piste_length_km, min_elevation_m, max_elevation_m FROM resort_source_stats WHERE resort_id = ?1",
+            [domain_id],
+            |row| Ok((row.get::<_, f64>(0)?, row.get::<_, f64>(1)?, row.get::<_, f64>(2)?))
+        )?,
+        (3.75, 1200.0, 2800.0)
     );
 
     let pack_name = fs::read_dir(output.path())?
@@ -1805,6 +1821,9 @@ fn test_resort(id: &str, name: &str, _resort_type: &str, parent_id: Option<&str>
         iso_codes: vec!["IT-BZ".to_string()],
         center: [10.01, 46.01],
         run_convention: Some("europe".to_string()),
+        piste_length_km: None,
+        min_elevation_m: None,
+        max_elevation_m: None,
     }
 }
 
